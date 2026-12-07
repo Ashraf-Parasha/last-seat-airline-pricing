@@ -1,0 +1,6 @@
+__pycache__/
+media/
+report/*.aux
+report/*.log
+report/*.out
+music_pad.wav

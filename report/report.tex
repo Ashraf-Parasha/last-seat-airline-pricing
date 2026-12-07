@@ -1,0 +1,408 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage{report-ash}
+
+\begin{document}
+\reporttitle{At What Optimal Price Should the Last Seats on a Plane Be Sold?}
+  {Opportunity cost, bid price and Littlewood's rule}{}
+
+% =====================================================================
+\section{Research question}
+
+Two passengers sitting side by side on the same plane have rarely paid the same price. One booked three months ahead for
+a holiday and paid €80; the other found out the day before that a meeting required them in Paris and paid €250.
+This difference is no accident: it lies at the very heart of the airline business.
+
+The problem stems from the order in which customers arrive. The most price-sensitive travellers book early, while those
+willing to pay a high price decide late. An airline that sells its seats to whoever turns up first therefore fills its
+aircraft with cheap tickets, and a few days before departure has to turn away customers who would have paid three times as
+much. Conversely, an airline that holds back too many seats for these late customers risks taking off with empty seats,
+which earn nothing.
+
+Every seat therefore raises the same question when a low-fare customer comes along: is it better to collect €80 right now,
+or to keep the seat in the hope of selling it at a higher price later? Hence the question addressed in this work:
+
+\begin{keybox}
+\centering\large\textbf{At what optimal price should the last seats on a plane be sold?}
+\end{keybox}
+
+The plural is deliberate: the answer is not a single price but a \emph{price schedule}, because the price below which a seat
+should not be sold depends on the number of seats still available. As a direct consequence, this schedule gives the number of
+seats to reserve for full-fare customers: 48 out of the 180 on an A320 in our scenario. A simulation of 1,000 flights
+checks this result and quantifies the gain over first-come, first-served selling.
+
+% =====================================================================
+\section{Definitions}
+
+The topic relies on a small vocabulary borrowed from economics and probability theory. We set it out here once and for all.
+
+\begin{defn}{Yield management}
+The set of techniques used to sell a fixed and perishable capacity (aircraft seats, hotel rooms, concert tickets) to the
+right customer, at the right time and at the right price. Capacity is \emph{fixed} because no seats can be added to an
+aircraft; it is \emph{perishable} because a seat that is empty at take-off is lost forever. The goal is not to fill the plane
+but to maximise the total revenue of the flight. The discipline emerged in US air transport in the late 1970s and has since
+spread to hotels, railways and live events.
+\end{defn}
+
+\begin{defn}{Low fare and full fare}
+The airline offers two prices for the same seat. The \textbf{low fare} ($p_L = €80$) targets price-sensitive leisure
+travellers who book early. The \textbf{full fare} ($p_H = €250$) targets business or last-minute travellers, whose main
+concern is to travel on a specific date. Splitting customers in this way is called \emph{market segmentation}: the service
+is identical, only the willingness to pay differs.
+\end{defn}
+
+\begin{defn}{Opportunity cost}
+What one gives up by making a choice. Selling a seat for €80 now means giving up the possibility of selling it for €250
+later. If that possibility materialises one time in three, the seat is ``worth'' on average
+$250 \times \tfrac13 \approx €83$ when it is kept: this is its opportunity cost. A sale is profitable only if its price
+exceeds this cost.
+\end{defn}
+
+\begin{defn}{Expected value}
+The average of a random quantity, weighted by the probability of each outcome. A gain of €250 obtained with probability
+$q$ and €0 otherwise has an expected value of $250\,q$. It is the average revenue one would obtain by repeating the same
+situation over a very large number of flights.
+\end{defn}
+
+\begin{defn}{Poisson distribution}
+A probability distribution describing the number of rare, independent events occurring over a given period: calls received
+by a switchboard in an hour, customers entering a shop, or here full-fare bookings on a flight. If demand $D$ follows a
+Poisson distribution with mean $\lambda$, written $D \sim \mathcal{P}(\lambda)$,
+\[
+\mathbb{P}(D = k) = e^{-\lambda}\,\frac{\lambda^k}{k!}, \qquad k = 0, 1, 2, \dots
+\]
+Its mean and variance are both equal to $\lambda$. With $\lambda = 45$, full-fare demand hovers around 45 customers, with a
+standard deviation of about 6.7: fewer than 36 customers on 7\% of flights, at least 55 on 8\% of flights
+(Figure~\ref{fig:poisson}).
+\end{defn}
+
+\begin{defn}{Protection level and booking limit}
+The \textbf{protection level} $y$ is the number of seats that the airline refuses to sell at the low fare, keeping them
+for full-fare customers. The \textbf{booking limit} $C - y$ is the maximum number of low-fare tickets, where $C = 180$ is
+the capacity of the aircraft. Once this limit is reached, the low fare is ``closed'' on the booking website, even if
+customers are still asking for it (Figure~\ref{fig:plane}).
+\end{defn}
+
+\begin{defn}{Bid price}
+The floor price of a seat at a given moment: its opportunity cost, that is, the average revenue lost by selling it now
+instead of keeping it. Any request priced above the bid price should be accepted, and any request below it should be
+refused. This is the precise answer to our question.
+\end{defn}
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[scale=0.92]
+  \draw[rounded corners=14pt, thick, black] (-0.5,-0.35) rectangle (15.5,2.15);
+  \foreach \r in {0,...,29} \foreach \s/\yy in {0/0,1/0.3,2/0.6,3/1.2,4/1.5,5/1.8} {
+    \pgfmathtruncatemacro{\idx}{\r}
+    \ifnum\idx<22 \fill[colorA] (\r*0.5+0.05,\yy-0.1) rectangle ++(0.36,0.22);
+    \else \draw[colorB, fill=colorB!20, line width=0.5pt] (\r*0.5+0.05,\yy-0.1) rectangle ++(0.36,0.22); \fi }
+  \draw[colorB, very thick, rounded corners=2pt] (10.95,-0.22) rectangle (15.0,2.0);
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick] (0,-0.5) -- (10.9,-0.5)
+     node[midway,below=8pt,colorA]{\small booking limit: $C-y = 132$ seats at the low fare};
+  \draw[decorate,decoration={brace,amplitude=6pt,mirror},thick] (11,-0.5) -- (14.95,-0.5)
+     node[midway,below=8pt,colorB!80!black]{\small protection level: $y = 48$};
+\end{tikzpicture}
+\caption{Top view of an A320, 30 rows of 6 seats. The first 132 seats may be sold at the low fare; the last 48 are
+protected for the full fare.}
+\label{fig:plane}
+\end{figure}
+
+% =====================================================================
+\section{Methods}
+
+\subsection{Model assumptions}
+The model is deliberately simple, so that the whole argument fits in a few lines. Its assumptions, stated explicitly and
+requiring no external data, are summarised in Table~\ref{tab:hyp}.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{>{\raggedright}p{6.2cm}l}
+\toprule
+Aircraft capacity (A320) & $C = 180$ seats \\
+Low fare / full fare & $p_L = €80$ \ / \ $p_H = €250$ \\
+Full-fare demand & $D_H \sim \mathcal{P}(45)$ \\
+Low-fare demand & $D_L \sim \mathcal{P}(200)$, enough to fill the aircraft \\
+Arrival order & all low-fare customers, then all full-fare customers \\
+Cancellations, no-shows, overbooking & none \\
+\bottomrule
+\end{tabular}
+\caption{Assumptions of the model.}
+\label{tab:hyp}
+\end{table}
+
+The strongest assumption is the arrival order: the airline must decide what to do with each low-fare customer without yet
+knowing anything about full-fare demand, which only materialises at the end (Figure~\ref{fig:timeline}). This is precisely
+what makes the decision difficult.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth]
+  \fill[colorA!15] (0,0) rectangle (8,0.8); \fill[colorB!18] (8,0) rectangle (13,0.8);
+  \fill[pattern=north east lines, pattern color=colorB!60] (8,0) rectangle (13,0.8);
+  \draw[->, thick] (0,0) -- (13.6,0) node[right]{\small time};
+  \node[colorA, align=center] at (4,0.4) {\small low-fare customers (€80)};
+  \node[fill=white, inner sep=2pt, text=colorB!80!black, align=center] at (10.5,0.4) {\small full-fare customers (€250)};
+  \draw[thick] (0,-0.1) -- (0,0.1) node[below=6pt]{\small sales open};
+  \draw[thick] (13,-0.1) -- (13,0.1) node[below=6pt]{\small departure};
+  \draw[very thick, black] (6.4,-0.15) -- (6.4,1.15) node[above, align=center]{\small low fare closed\\[-2pt]\small after 132 sales};
+\end{tikzpicture}
+\caption{Booking timeline. The low fare is closed as soon as the booking limit is reached, before full-fare demand
+appears.}
+\label{fig:timeline}
+\end{figure}
+
+\subsection{Approach}
+The work proceeds in three steps.
+\begin{enumerate}[label=\textbf{\arabic*.}]
+  \item \textbf{Computing the bid price.} For each number of seats still available, we compute the opportunity cost of the
+  seat about to be sold. This yields a schedule of floor prices, which answers the research question.
+  \item \textbf{Deriving the protection level.} We compare this schedule with the low fare: a €80 customer is accepted as
+  long as the bid price stays below €80. The point where the curve crosses €80 gives the number of seats to protect;
+  this is Littlewood's rule, published in 1972 by an analyst at the airline BOAC.
+  \item \textbf{Validation by simulation.} We simulate 1,000 flights in Python (\texttt{numpy}): for each flight, the
+  demand of both customer segments is drawn at random and the revenue is computed for every possible protection level,
+  from 0 to 180. The best simulated level should coincide with the theoretical one. Finally, we compare the revenue of this
+  policy with first-come, first-served selling, which amounts to protecting nothing ($y = 0$).
+\end{enumerate}
+The same simulated flights are used for every protection level. Revenue differences between two levels therefore reflect only
+the chosen policy and not the randomness of the draws, which makes the comparison far more stable.
+
+% =====================================================================
+\section{Calculations}
+
+\subsection{The value of a protected seat}
+Consider the moment when a low-fare customer arrives and $x$ seats remain available. If we sell them a seat, only $x-1$
+will be left for the full-fare customers still to come. What we lose is the $x$-th seat: it would have earned $p_H$ only if
+at least $x$ full-fare customers had shown up, that is, if $D_H \ge x$. Keeping this seat therefore amounts to the bet shown
+in Figure~\ref{fig:bet}.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}[>=Stealth, every node/.style={font=\small}]
+  \node[draw=black, thick, rounded corners, fill=white, align=center] (q) at (0,0) {a low-fare customer\\arrives,\\$x$ seats remain};
+  \node[draw=colorA, thick, rounded corners, fill=colorA!10, align=center] (v) at (5,1.2) {\textbf{sell}\\€80 \emph{for sure}};
+  \node[draw=colorB, thick, rounded corners, fill=colorB!12, align=center] (g) at (5,-1.2) {\textbf{keep}};
+  \node[align=left] (g1) at (10,-0.5) {€250 if $D_H \ge x$ \quad (probability $\mathbb{P}(D_H \ge x)$)};
+  \node[align=left] (g2) at (10,-1.9) {€0 if $D_H < x$ \quad\ \,(the seat flies empty)};
+  \draw[->, thick] (q) -- (v); \draw[->, thick] (q) -- (g);
+  \draw[->, colorB, thick] (g) -- (g1.west); \draw[->, colorE, thick, dashed] (g) -- (g2.west);
+\end{tikzpicture}
+\caption{The elementary bet of yield management: a certain sale against a higher but uncertain one.}
+\label{fig:bet}
+\end{figure}
+
+The expected revenue of the protected seat, i.e.\ its opportunity cost, is therefore
+\begin{equation}
+\boxed{\;\pi(x) = p_H \,\mathbb{P}(D_H \ge x) = p_H \Big(1 - \sum_{k=0}^{x-1} e^{-\lambda}\frac{\lambda^k}{k!}\Big)\;}
+\label{eq:bidprice}
+\end{equation}
+This is the \textbf{bid price} of the seat when $x$ seats remain available. Two properties follow immediately.
+\begin{itemize}
+  \item When very few seats remain, $\mathbb{P}(D_H \ge x)$ is almost equal to 1: the last seat is worth practically the full
+  fare, $\pi(1) = 250\,(1 - e^{-45}) \approx €250$. Selling it for less would be a mistake.
+  \item The function $x \mapsto \mathbb{P}(D_H \ge x)$ is decreasing: the more seats remain, the less likely it is that all of
+  them will sell at the full fare, and the less each one is worth. The bid price therefore falls as the aircraft empties.
+\end{itemize}
+
+\subsection{From the price schedule to the protection level}
+The decision rule can then be written in one line: a customer willing to pay $p$ when $x$ seats remain is accepted if and
+only if $p \ge \pi(x)$. Applied to the low fare, it says to accept €80 customers as long as $\pi(x) < 80$, and to close
+this fare as soon as $\pi(x) \ge 80$. The number of protected seats is therefore the largest $y$ for which the seat is still
+worth more than the low fare:
+\begin{equation}
+y^\star = \max\Big\{\, y \;:\; p_H\,\mathbb{P}(D_H \ge y) > p_L \Big\}
+\quad\Longleftrightarrow\quad
+y^\star = \max\Big\{\, y \;:\; \mathbb{P}(D_H \ge y) > \frac{p_L}{p_H} \Big\}.
+\label{eq:littlewood}
+\end{equation}
+This is exactly \textbf{Littlewood's rule}. It is nothing other than the bid-price schedule read at the level of the low
+fare. With our figures, $p_L / p_H = 80/250 = 0.32$, and the Poisson distribution gives
+\begin{gather*}
+\mathbb{P}(D_H \ge 48) = 0.3468 \quad\Rightarrow\quad \pi(48) = 250 \times 0.3468 = €86.7 > €80,\\
+\mathbb{P}(D_H \ge 49) = 0.2947 \quad\Rightarrow\quad \pi(49) = 250 \times 0.2947 = €73.7 < €80.
+\end{gather*}
+When 49 seats remain, the seat is worth €73.7: it is better to sell it for €80. When 48 remain, it is worth €86.7: the
+low-fare customer is refused. Hence $y^\star = 48$ protected seats, and a booking limit of $180 - 48 = 132$ low-fare
+tickets.
+
+\subsection{Why this is indeed the optimum}
+The same result can be recovered from total revenue. With $y$ protected seats and sufficient low-fare demand, $C - y$
+tickets are sold at €80 and $\min(D_H, y)$ tickets at €250, giving a mean revenue of
+\[
+R(y) = p_L\,(C - y) + p_H\,\mathbb{E}\big[\min(D_H, y)\big].
+\]
+Protecting one more seat loses $p_L$ and adds $p_H$ whenever full-fare demand fills it. Since
+$\mathbb{E}[\min(D_H, y)] - \mathbb{E}[\min(D_H, y-1)] = \mathbb{P}(D_H \ge y)$, the marginal gain is
+\[
+\Delta R(y) = R(y) - R(y-1) = p_H\,\mathbb{P}(D_H \ge y) - p_L = \pi(y) - p_L .
+\]
+The marginal gain of a protected seat is thus the gap between its bid price and the low fare. It decreases in $y$, so $R$
+is concave: it increases as long as $\pi(y) > p_L$, then decreases. Its maximum is reached at $y^\star = 48$, which confirms
+\eqref{eq:littlewood}.
+
+% =====================================================================
+\section{Results}
+
+\subsection{The price schedule}
+Figure~\ref{fig:bidprice} plots the bid price \eqref{eq:bidprice} against the number of seats already sold. While the
+aircraft is still almost empty, the bid price is virtually zero: there will be more than enough seats for all full-fare
+customers. The curve then rises sharply between 120 and 145 seats sold, where the number of remaining seats approaches the
+number of full-fare customers expected. It crosses the €80 low fare after 132 sales, and reaches the €250 full fare for the
+last seats.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.92\linewidth, height=6cm, xmin=0, xmax=180, ymin=0, ymax=275,
+  xlabel={seats already sold}, ylabel={bid price of the next seat (€)},
+  xtick={0,30,60,90,120,132,150,180}, ytick={0,80,150,200,250}, grid=major, grid style={gray!20},
+  tick label style={font=\small}, label style={font=\small}, axis line style={gray!60}]
+  \fill[colorA!7] (axis cs:0,0) rectangle (axis cs:132,275);
+  \fill[colorB!12] (axis cs:132,0) rectangle (axis cs:180,275);
+  \addplot[very thick, colorD] table[x=sold, y=price] {bid_price.dat};
+  \addplot[thick, dashed, colorA, domain=0:180] {80};
+  \addplot[thick, densely dotted, colorB, domain=0:180] {250};
+  \draw[black, very thick] (axis cs:132,0) -- (axis cs:132,275);
+  \node[colorA, font=\small, align=center] at (axis cs:62,160) {sell at the low fare:\\the seat is worth less than €80};
+  \node[colorB!80!black, font=\small, align=center] at (axis cs:157,160) {keep\\the last 48\\seats};
+  \node[colorA, font=\scriptsize, anchor=south west] at (axis cs:2,81) {low fare €80};
+  \node[colorB!80!black, font=\scriptsize, anchor=north west] at (axis cs:2,249) {full fare €250};
+\end{axis}
+\end{tikzpicture}
+\caption{Bid price $\pi(x)$ of the next seat as a function of the number of seats already sold. The low fare stops being
+profitable after 132 sales, when only 48 seats remain.}
+\label{fig:bidprice}
+\end{figure}
+
+Table~\ref{tab:schedule} gives a few values of this schedule. It answers the research question in general terms, not only
+for the two fares of the model. A customer willing to pay €150, for instance, would be accepted as long as at least 44
+seats remain, since $\pi(44) < €150 \le \pi(43) = €159.3$: facing an intermediate fare, it would be enough to protect 43
+seats.
+
+\begin{table}[h]
+\centering
+\begin{tabular}{cccccccccc}
+\toprule
+seats remaining $x$ & 1 to 30 & 40 & 45 & 47 & \textbf{48} & \textbf{49} & 50 & 55 & 60 \\
+\midrule
+$\mathbb{P}(D_H \ge x)$ & $\approx 1$ & 0.792 & 0.520 & 0.402 & \textbf{0.347} & \textbf{0.295} & 0.247 & 0.082 & 0.019 \\
+bid price $\pi(x)$ (€) & 248 to 250 & 197.9 & 130.0 & 100.6 & \textbf{86.7} & \textbf{73.7} & 61.7 & 20.4 & 4.7 \\
+\bottomrule
+\end{tabular}
+\caption{Schedule of floor prices. The low fare (€80) becomes insufficient from 48 remaining seats onwards.}
+\label{tab:schedule}
+\end{table}
+
+\subsection{Full-fare demand}
+Figure~\ref{fig:poisson} shows where the value of 48 seats comes from. The orange area represents $\mathbb{P}(D_H \ge 48)$,
+the probability that the 48\textsuperscript{th} protected seat finds a full-fare buyer: roughly one flight in three. Since
+this chance still exceeds the ratio $80/250 = 32\%$ between the two fares, the seat is worth keeping.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=4.8cm, ybar, bar width=3.2pt, bar shift=0pt, scaled y ticks=false, xmin=15, xmax=80, ymin=0,
+  xlabel={number of full-fare customers $k$}, ylabel={$\mathbb{P}(D_H = k)$},
+  xtick={20,30,40,45,48,60,70,80}, grid=major, grid style={gray!20}, tick label style={font=\small},
+  label style={font=\small}, yticklabel style={/pgf/number format/fixed, /pgf/number format/precision=2},
+  axis line style={gray!60}]
+  \addplot[fill=colorE!50, draw=none] table[x=k, y=p, restrict x to domain=15:47] {poisson.dat};
+  \addplot[fill=colorB, draw=none] table[x=k, y=p, restrict x to domain=48:80] {poisson.dat};
+  \node[colorB!80!black, font=\small, align=left, anchor=west] at (axis cs:56,0.045) {$\mathbb{P}(D_H \ge 48) = 34.7\%$};
+  \draw[dashed, black] (axis cs:45,0) -- (axis cs:45,0.062) node[above left, font=\scriptsize]{mean 45};
+\end{axis}
+\end{tikzpicture}
+\caption{Poisson distribution with mean 45 for full-fare demand. In orange, the flights on which the 48\textsuperscript{th}
+protected seat is sold for €250.}
+\label{fig:poisson}
+\end{figure}
+
+\subsection{Validation by simulation}
+Figure~\ref{fig:revenue} shows the mean revenue of the 1,000 simulated flights for each of the 181 possible protection
+levels. The maximum is reached at $y = 48$, exactly the theoretical level; the same holds with 100,000 flights. The
+simulation, which knows nothing about the formula, therefore confirms the calculation.
+
+\begin{figure}[h]
+\centering
+\begin{tikzpicture}
+\begin{axis}[width=0.9\linewidth, height=5.2cm, xmin=0, xmax=180, ymin=10500, ymax=23200, ytick={12000,14000,16000,18000,20000,22000},
+  xlabel={protected seats $y$}, ylabel={mean revenue per flight (€)}, xtick={0,30,48,60,90,120,150,180},
+  grid=major, grid style={gray!20}, tick label style={font=\small}, label style={font=\small},
+  scaled y ticks=false, yticklabel style={/pgf/number format/1000 sep={,}}, axis line style={gray!60}]
+  \fill[colorB!18] (axis cs:44,10500) rectangle (axis cs:52,23200);
+  \addplot[very thick, colorA] table[x=y, y=r] {revenue.dat};
+  \draw[colorB!80!black, thick, dashed] (axis cs:48,10500) -- (axis cs:48,21411);
+  \fill[colorB!80!black] (axis cs:48,21411) circle (2.4pt);
+  \node[colorB!80!black, font=\small, anchor=west] at (axis cs:56,22300) {maximum: 48 seats, €21,411};
+  \fill[colorD] (axis cs:30,19496) circle (1.8pt) node[left, font=\scriptsize, colorD]{$-9\%$};
+  \fill[colorD] (axis cs:70,19993) circle (1.8pt) node[above right, font=\scriptsize, colorD]{$-6.6\%$};
+  \node[font=\small, anchor=west] at (axis cs:62,12600) {first come, first served ($y=0$): €14,472};
+\end{axis}
+\end{tikzpicture}
+\caption{Mean revenue as a function of the number of protected seats (1,000 simulated flights). The orange band covers
+protection levels from 44 to 52 seats.}
+\label{fig:revenue}
+\end{figure}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lr}
+\toprule
+Theoretical level (Littlewood) & 48 seats \\
+Best simulated level, 1,000 flights / 100,000 flights & 48 / 48 seats \\
+\midrule
+Mean revenue, first come, first served & €14,472 \\
+Mean revenue, 48 protected seats & €21,411 \\
+\textbf{Revenue gain} & \textbf{+47.9\%} \\
+\bottomrule
+\end{tabular}
+\caption{Simulation results.}
+\label{tab:res}
+\end{table}
+
+The gain does not hold only on average: on none of the 1,000 flights does protecting 48 seats earn less than
+first-come, first-served selling, the worst protected flight still bringing in €17,060. On the other hand, revenue becomes
+more variable from one flight to the next (standard deviation of €1,231 against €334), since it now depends on how many
+full-fare customers turn up.
+
+
+% =====================================================================
+\section{Conclusion and limitations}
+
+\subsection{Answer to the question}
+The optimal price of a seat is not fixed: it is its opportunity cost, $\pi(x) = p_H\,\mathbb{P}(D_H \ge x)$, which depends
+on the number $x$ of seats still available. The very last seat is worth practically the full fare, €250, and should never
+be sold off cheaply. At the other end, as long as more than 48 seats remain, a seat is worth less than €80 and can be sold
+at the low fare. Read at the level of the low fare, this price schedule gives Littlewood's rule: keep 48 seats out of 180,
+and close the low fare after 132 sales. In our scenario, this policy raises the mean revenue of a flight by 47.9\%.
+
+\subsection{Key takeaways}
+\begin{itemize}
+  \item \textbf{An upper bound, not a promise.} The gain is so large because, without protection, low-fare customers take up
+  the whole aircraft before the others arrive: this is the worst case for first-come, first-served selling. With a mean
+  low-fare demand of 150 customers instead of 200, some seats remain free even without protection and the gain falls to
+  +11.1\%.
+  \item \textbf{A flat optimum.} Protecting 44 or 52 seats instead of 48 costs only about 0.5\% of revenue. The rule
+  tolerates an error of a few seats in the demand estimate.
+  \item \textbf{An asymmetric curve.} One seat too many protected costs at most $p_L = €80$, while one seat too few can cost
+  up to $p_H - p_L = €170$. Protecting 30 seats loses almost 9\% of revenue, protecting 70 loses only 6.6\%. When in doubt,
+  it is better to protect too much than too little.
+\end{itemize}
+
+\subsection{Limitations}
+\begin{itemize}
+  \item \textbf{Gap between simulation and theory:} none here, as the simulated level equals the theoretical level of 48.
+  Because the curve is flat, however, a smaller sample or independent draws for each protection level could shift the
+  maximum by a few seats without calling the theory into question. First-come, first-served revenue (€14,472) also slightly
+  exceeds $180 \times 80 = €14,400$, because low-fare demand does not fill the aircraft on about 7\% of flights.
+  \item \textbf{Only two fares.} Airlines manage a dozen or so; the rule is then generalised by the EMSR method
+  (\emph{Expected Marginal Seat Revenue}) or by dynamic programming.
+  \item \textbf{Strictly sequential arrivals.} In reality, the two customer segments are mixed over time, and the bid price
+  must be recomputed at each booking, taking the remaining time into account.
+  \item \textbf{Known demand.} The Poisson distribution and its mean are assumed to be exact. In practice they are estimated
+  from historical data, and refused demand is never observed, which biases the estimates.
+  \item \textbf{No cancellations, no-shows or overbooking}, and no customers who agree to pay more when the low fare is
+  closed (sell-up), even though this is a major source of revenue.
+\end{itemize}
+
+\end{document}

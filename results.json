@@ -1,0 +1,10 @@
+{
+  "y_littlewood": 48,
+  "y_simulated_1000": 48,
+  "y_simulated_100000": 48,
+  "revenue_fcfs": 14472,
+  "revenue_protected": 21411,
+  "gain_pct": 47.9,
+  "gain_pct_if_low_demand_150": 11.1,
+  "revenue_gap_simulated_vs_theory": 0
+}
