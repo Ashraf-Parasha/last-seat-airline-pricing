@@ -30,7 +30,7 @@ A modelling project with no external dataset. The parameters are realistic for a
 ## Method
 
 1. **Littlewood's rule (1972).** One more seat is protected as long as `250 × P(D_full ≥ y) > 80`.
-   With Poisson(45): `P(D ≥ 48) = 0.347 > 0.32` and `P(D ≥ 49) = 0.295 < 0.32`, hence **y\* = 48**.
+   Under Poisson(45), the expected value of a seat is €86.7 with 48 seats left and €73.7 with 49 seats left, rounded to the nearest tenth of a euro. The €80 fare lies between the two, so **48 seats are protected**.
 2. **Bid-price schedule.** Value of the x-th remaining seat, from €0 (empty aircraft) to about €250 (last seat).
 3. **Verification by simulation.** 1,000 simulated flights (then 100,000), sweep over all 181 possible protection levels,
    comparison with the first-come, first-served policy.
